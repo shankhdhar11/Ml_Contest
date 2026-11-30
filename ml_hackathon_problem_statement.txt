@@ -1,0 +1,295 @@
+================================================================================
+APPLIED MACHINE LEARNING & PREDICTIVE MODELING CONTEST
+Official Problem Statements
+Mandatory Three-Challenge End-to-End Pipeline Specification
+================================================================================
+
+OVERVIEW
+--------------------------------------------------------------------------------
+Competition Mandate   : ALL 3 TRACKS COMPULSORY (No single-track option)
+Required Deliverable  : Single unified model.py (6 standardized functions)
+Dataset Scale         : 52,200 rows per track (42,000 Train / 10,200 Test)
+Execution Environment : Offline Lab (No Internet), Python + NumPy/Pandas/Sklearn
+
+
+================================================================================
+SECTION 01 • COMPETITION RULES & INTERFACE
+================================================================================
+
+Compulsory Multi-Track Mandate & Submission Contract
+--------------------------------------------------------------------------------
+Mandatory Three-Model Requirement:
+Every participant must solve ALL THREE real-world problem statements presented 
+in this booklet—GridVolt, PayShield, and ShopSphere—inside a single submission 
+file named model.py. Selecting or submitting only one or two models is not 
+permitted; any omitted or crashing track function receives 0 marks for that 
+track and disqualifies the entry from podium placement.
+
+CRITICAL MODELING & DATA HYGIENE NOTICE
+* Algorithm Agnosticism: Problem statements specify business goals, feature 
+  schemas, and evaluation metrics only. You must independently decide the 
+  mathematical formulation, preprocessing pipeline, feature engineering, and 
+  learning strategy best suited to each dataset.
+* Real-World Dirty Data: All three datasets intentionally contain ~2.0% extreme 
+  outliers, ~2.0% corrupted data types inside numeric columns (unit strings, 
+  currency symbols, text tokens), ~3.5% missing or sentinel values ('NA', 
+  'null', '--'), inconsistent categorical casing/whitespace, and duplicate rows. 
+  Your train_*() and predict_*() functions must sanitize raw inputs without 
+  crashing.
+* Zero Data Leakage: All type parsers, outlier clippers, imputers, scalers, and 
+  encoders must be fitted strictly inside train_*() on X_train and applied 
+  deterministically inside predict_*() on X_test.
+
+Standardized Submission Interface (model.py)
+--------------------------------------------------------------------------------
+Implement the exact six function signatures shown below:
+
+# model.py — Compulsory Three-Track Submission Interface
+import numpy as np
+import pandas as pd
+
+# --- TRACK 01: GridVolt (Continuous Load Estimation) ---
+def train_gridvolt(X_train: pd.DataFrame, y_train: pd.Series):
+    """Fit preprocessing + estimator on GridVolt training data. Return fitted artifact."""
+    return model_gv
+
+def predict_gridvolt(model, X_test: pd.DataFrame) -> np.ndarray:
+    """Return 1D float array of predicted peak_load_mw matching len(X_test)."""
+    return preds_gv
+
+# --- TRACK 02: PayShield (Binary Transaction Risk Screening) ---
+def train_payshield(X_train: pd.DataFrame, y_train: pd.Series):
+    """Fit preprocessing + estimator on PayShield training data. Return fitted artifact."""
+    return model_ps
+
+def predict_payshield(model, X_test: pd.DataFrame) -> np.ndarray:
+    """Return 1D binary integer array (0 or 1) matching len(X_test)."""
+    return preds_ps
+
+# --- TRACK 03: ShopSphere (Unsupervised Behavioral Cohort Assignment) ---
+def train_shopsphere(X_train: pd.DataFrame):
+    """Fit preprocessing + cohort model on unlabeled ShopSphere data (y_train is None)."""
+    return model_ss
+
+def predict_shopsphere(model, X_test: pd.DataFrame) -> np.ndarray:
+    """Return 1D integer array of cohort IDs in {0, 1, 2, 3, 4} matching len(X_test)."""
+    return preds_ss
+
+Composite 100-Mark Evaluation Rubric (All 3 Tracks Compulsory)
+--------------------------------------------------------------------------------
+1. Track 01: GridVolt Performance (20 Marks)
+   - Hidden test set accuracy measured via RMSE and MAE (lower error = higher score).
+2. Track 02: PayShield Performance (20 Marks)
+   - Hidden test set precision-recall balance measured via Binary F1-Score (risk_flag = 1).
+3. Track 03: ShopSphere Performance (20 Marks)
+   - Cohort separation quality measured via Silhouette Score & Davies-Bouldin Index.
+4. Data Hygiene & Pipeline Stability (15 Marks)
+   - Zero crashes on corrupted types, missing tokens, unseen categories, and extreme outliers.
+5. Code Quality & Engineering (10 Marks)
+   - Clean modular structure, zero data leakage, deterministic seeds (random_state=42).
+6. Technical Viva & Defense (15 Marks)
+   - Oral defense explaining feature engineering, anomaly handling, and design trade-offs.
+
+
+================================================================================
+COMPULSORY PROBLEM STATEMENT 01 • SMART GRID & ENERGY OPERATIONS
+GridVolt: Substation Peak Load Forecasting
+================================================================================
+
+Business Context:
+Regional power distribution utilities incur steep grid-balancing penalties and 
+transformer thermal degradation whenever sudden demand surges exceed scheduled 
+generation capacity. GridVolt Energy operates regional distribution substations 
+across five distinct urban and industrial zones and requires an automated 
+predictive system to estimate peak electrical demand (in Megawatts) across 
+fluctuating meteorological conditions, industrial shift schedules, and diurnal 
+cycles.
+
+Your Objective:
+Build a predictive pipeline in train_gridvolt() and predict_gridvolt() that 
+ingests raw substation telemetry, weather readings, and calendar indicators to 
+output a continuous floating-point estimate of peak_load_mw for every unseen 
+operating record in X_test.
+
+Specifications:
+- Dataset File       : gridvolt_substation_load.csv (52,200 total records: 42,000 public train / 10,200 hidden test)
+- Required Functions : train_gridvolt(X_train, y_train) and predict_gridvolt(model, X_test)
+- Target Variable    : peak_load_mw — Continuous floating-point electrical demand in Megawatts (MW)
+- Evaluation Metrics : Primary: Root Mean Squared Error (RMSE) | Secondary: Mean Absolute Error (MAE)
+
+Dataset Schema: gridvolt_substation_load.csv (11 Columns)
+--------------------------------------------------------------------------------
+1. record_id (String)
+   Unique telemetry identifier (e.g., 'GV-100001'). Drop prior to model training.
+2. substation_zone (Categorical)
+   Grid zone ('North_Industrial', 'Central_Metro', 'South_TechPark', 
+   'East_Residential', 'West_Logistics'). Contains mixed casing, extra spaces, 
+   and 'unknown'/'--' tokens.
+3. ambient_temp_c (Mixed / Float)
+   Dry-bulb temperature in °C. Exhibits strong non-linear thermal curvature at 
+   both cold and hot extremes.
+4. relative_humidity_pct (Mixed / Float)
+   Atmospheric relative humidity (%). Interacts non-linearly with high 
+   temperatures during cooling peaks.
+5. solar_irradiance_wm2 (Mixed / Float)
+   Global horizontal solar irradiance in W/m². Higher irradiance offsets net 
+   substation draw via rooftop solar generation.
+6. industrial_activity_index (Mixed / Float)
+   Composite manufacturing load index (20–135). Drops sharply during weekend shifts.
+7. voltage_kv (Mixed / Float)
+   Substation bus voltage in kilovolts (nominal ~33.0 kV).
+8. power_factor (Mixed / Float)
+   Ratio of real power to apparent power (0.80–0.998). Lower power factors 
+   increase reactive line losses.
+9. hour_of_day (Mixed / Int)
+   Hour index from 0 to 23 following cyclical diurnal demand waves.
+10. is_weekend (Mixed / Binary)
+    Weekend indicator (0 or 1; raw data also contains 'Yes', 'No', 'TRUE', 
+    'FALSE', '1.0', '0.0').
+11. peak_load_mw (Mixed / Float)
+    TARGET: Measured substation peak load in MW (present in train split; ~0.6% 
+    raw entries include 'MW' suffix or 'ERR_READ' tokens requiring target 
+    sanitization).
+
+EXPLORATION & PREPROCESSING HINTS — GRIDVOLT
+* Non-Linear Thermal & Diurnal Dynamics: Electrical load does not respond 
+  linearly to ambient temperature—both heating and air-conditioning extremes 
+  create sharp upward curvature, compounded by humidity and cyclical 
+  hour-of-day effects.
+* Dirty Numeric & Target Hygiene: Numeric columns arrive as object strings 
+  containing ~2% corrupted entries ('error', 'corrupt_sensor', '88.4 units', 
+  comma decimals) and ~2% extreme sensor spikes. Clean and coerce target rows 
+  in train_gridvolt() before fitting, while preserving exact row alignment in 
+  predict_gridvolt().
+
+
+================================================================================
+COMPULSORY PROBLEM STATEMENT 02 • FINTECH & PAYMENT SECURITY
+PayShield: Real-Time Merchant Transaction Risk Screening
+================================================================================
+
+Business Context:
+Digital payment processors authorize thousands of merchant transactions per 
+minute. Blocking legitimate cardholders causes immediate revenue loss and 
+merchant churn, whereas approving compromised credentials triggers severe 
+chargeback penalties. PayShield Financial requires a real-time risk screening 
+engine to flag high-risk transactions prior to settlement.
+
+Your Objective:
+Develop a predictive pipeline in train_payshield() and predict_payshield() that 
+evaluates transaction metadata, short- and medium-term velocity bursts, 
+geolocation distance, and device telemetry to output a binary risk decision 
+(1 = High Risk / Fraudulent, 0 = Legitimate) for each transaction in X_test.
+
+Specifications:
+- Dataset File       : payshield_transaction_risk.csv (52,200 total records: 42,000 public train / 10,200 hidden test)
+- Required Functions : train_payshield(X_train, y_train) and predict_payshield(model, X_test)
+- Target Variable    : risk_flag — Binary integer (0 = Legitimate transaction, 1 = High-risk / Fraudulent transaction)
+- Evaluation Metrics : Primary: Binary F1-Score on risk_flag = 1 | Secondary: Precision-Recall AUC (PR-AUC)
+
+Dataset Schema: payshield_transaction_risk.csv (12 Columns)
+--------------------------------------------------------------------------------
+1. txn_id (String)
+   Unique transaction identifier (e.g., 'TXN-800001'). Drop prior to model training.
+2. merchant_category (Categorical)
+   Merchant sector ('Electronics', 'Travel_Airlines', 'Digital_Goods', 
+   'Grocery_Retail', 'Dining_Hospitality', 'Luxury_Apparel', 'Utilities'). 
+   Contains case/whitespace noise and unknown tokens.
+3. txn_amount_usd (Mixed / Float)
+   Transaction amount in USD. Heavily right-skewed; contains currency strings 
+   (e.g., '$145.20') and extreme outliers.
+4. txn_velocity_1h (Mixed / Int)
+   Number of transactions initiated by the account/card in the trailing 1 hour.
+5. txn_velocity_24h (Mixed / Int)
+   Number of transactions initiated in the trailing 24 hours.
+6. geo_distance_km (Mixed / Float)
+   Distance (km) between billing location and transaction IP geolocation.
+7. device_trust_score (Mixed / Float)
+   Device integrity score (1.0 to 100.0); low values indicate emulators, rooted 
+   devices, or spoofed fingerprints.
+8. ip_proxy_risk_index (Mixed / Float)
+   Network proxy/VPN/Tor anonymity risk score (0.0 to 1.0).
+9. account_age_days (Mixed / Int)
+   Age of the customer account in days since registration.
+10. failed_auth_attempts (Mixed / Int)
+    Consecutive failed PIN/OTP authentication attempts preceding this 
+    transaction (0 to 5).
+11. is_cross_border (Mixed / Binary)
+    Cross-border acquiring indicator (0/1; raw column includes 'Yes', 'No', 
+    'TRUE', 'FALSE', '1.0', '0.0').
+12. risk_flag (Mixed / Int)
+    TARGET: Ground-truth risk label (0 or 1; ~7.5% positive rate; drop missing 
+    target rows during training).
+
+EXPLORATION & PREPROCESSING HINTS — PAYSHIELD
+* Class Imbalance Trap: High-risk transactions represent roughly 7.5% of total 
+  volume. A naive model predicting all zeros achieves ~92.5% raw accuracy but 
+  scores 0.00 on the primary F1-Score metric.
+* Behavioral Ratios & Multi-Signal Interactions: Velocity burst ratios (e.g., 
+  1-hour vs. 24-hour activity) and compound risk signals (e.g., failed 
+  authentication attempts paired with high transaction value or low device 
+  trust) provide strong predictive separation.
+
+
+================================================================================
+COMPULSORY PROBLEM STATEMENT 03 • RETAIL INTELLIGENCE & CUSTOMER ANALYTICS
+ShopSphere: Omnichannel Shopper Behavioral Profiling
+================================================================================
+
+Business Context:
+ShopSphere Retail operates across mobile applications, web storefronts, and 
+physical point-of-sale locations. To replace generic mass promotions with 
+targeted lifecycle retention campaigns, the marketing analytics team needs to 
+partition its customer base into 5 distinct, cohesive behavioral shopper 
+segments using unlabeled historical activity.
+
+Your Objective:
+Analyze the multidimensional spending, order cadence, discount sensitivity, 
+return behavior, and digital engagement features in train_shopsphere(X_train) 
+(where y_train is None) and implement predict_shopsphere(model, X_test) to 
+deterministically assign every shopper in X_test to one of 5 learned cohorts 
+(integer labels 0, 1, 2, 3, 4).
+
+Specifications:
+- Dataset File       : shopsphere_shopper_profiles.csv (52,200 unlabeled records: 42,000 train / 10,200 hidden test)
+- Required Functions : train_shopsphere(X_train) and predict_shopsphere(model, X_test)
+- Target Output      : cohort_id — Integer segment label in {0, 1, 2, 3, 4} for every row in X_test
+- Evaluation Metrics : Primary: Silhouette Score (standardized space) | Secondary: Davies-Bouldin Index
+
+Dataset Schema: shopsphere_shopper_profiles.csv (10 Columns)
+--------------------------------------------------------------------------------
+1. shopper_id (String)
+   Anonymized shopper identifier (e.g., 'SHP-500001'). Drop prior to modeling.
+2. preferred_channel (Categorical)
+   Primary shopping channel ('Mobile_App', 'Web_Desktop', 'In_Store_POS', 
+   'Social_Commerce'). Contains casing/whitespace variants and 'unknown'/'--' 
+   entries.
+3. loyalty_tier (Categorical)
+   Membership tier ('Bronze', 'Silver', 'Gold', 'Platinum'). Contains 
+   casing/whitespace noise.
+4. annual_spend_usd (Mixed / Float)
+   Trailing 12-month net expenditure in USD (spans tens to thousands of dollars; 
+   contains '$' prefixes and outliers).
+5. purchase_frequency_yr (Mixed / Int)
+   Completed orders over the trailing 12 months.
+6. avg_basket_size_usd (Mixed / Float)
+   Average order value in USD.
+7. days_since_last_order (Mixed / Int)
+   Recency in days since the shopper's most recent completed order (1 to 365 days).
+8. discount_affinity_pct (Mixed / Float)
+   Percentage (0–100) of orders purchased using promotional coupons or flash 
+   discounts.
+9. return_rate_pct (Mixed / Float)
+   Percentage (0–100) of purchased items returned for refund.
+10. app_session_mins_wk (Mixed / Float)
+    Average weekly browsing duration (in minutes) on the ShopSphere mobile app.
+
+EXPLORATION & PREPROCESSING HINTS — SHOPSPHERE
+* Scale Disparity & Outlier Distortion: Features span vastly different 
+  magnitudes—from annual_spend_usd (thousands) to purchase_frequency_yr 
+  (single/double digits). Unscaled features or unclipped 2% extreme outliers 
+  will severely distort distance geometry and collapse cohorts.
+* Inductive Inference Requirement: Your predict_shopsphere(model, X_test) 
+  function must assign unseen test shoppers deterministically using the cohort 
+  centroids or decision boundaries learned during train_shopsphere(X_train)—
+  never re-fit a new unsupervised model from scratch on X_test.
